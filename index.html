@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Retail – Christmas Management Briefing</title>
+<style>
+:root {
+  --night: #06120c;
+  --surface: #10261c;
+  --surface-2: #163325;
+  --ink: #f6f1e7;
+  --ink-2: #a9c2b3;
+  --grid: #24402f;
+  --axis: #3f5f4c;
+  --gold-ink: #f0cf7a;
+  /* chart slots: validated on #10261c (dark mode, adjacent order violet→red→blue→gold) */
+  --c-violet: #9887ef; --c-red: #e5484d; --c-blue: #3d8fe0; --c-gold: #c78c0a;
+  --muted: #36594a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #133024 0%, var(--night) 70%); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; z-index: 2; }
+.slide { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 85% 110%, rgba(199,140,10,.10), transparent 55%), linear-gradient(160deg, var(--surface-2) 0%, var(--surface) 55%, #0c1f16 100%); box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(240,207,122,.12); padding: 74px 76px 70px; display: flex; flex-direction: column; opacity: 0; visibility: hidden; transform: translateY(18px) scale(.985); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1), visibility 0s .6s; }
+.slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1), visibility 0s; }
+.lights { position: absolute; left: 0; top: 0; width: 100%; height: 60px; pointer-events: none; }
+.bulb { animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+.kicker { font-size: 14px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+.kicker::before { content: "✦"; font-size: 13px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 46px; line-height: 1.1; margin: 0 0 10px; max-width: 1080px; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--gold-ink); }
+.lead { font-size: 20px; color: var(--ink-2); margin: 0 0 18px; max-width: 980px; }
+.body { flex: 1; display: flex; gap: 52px; align-items: center; min-height: 0; }
+.col { flex: 1; min-width: 0; }
+.big { font-size: 104px; font-weight: 750; line-height: 1; letter-spacing: -.02em; }
+.big.mid { font-size: 76px; }
+.cap { font-size: 20px; color: var(--ink-2); margin-top: 8px; line-height: 1.35; }
+.foot { position: absolute; left: 76px; right: 76px; bottom: 24px; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); opacity: .85; }
+.legend { display: flex; gap: 22px; font-size: 15px; color: var(--ink-2); margin-bottom: 6px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+.legend span.ref::before { width: 22px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--ink-2); vertical-align: 4px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.chip { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid rgba(240,207,122,.35); border-radius: 99px; padding: 7px 14px 7px 8px; cursor: pointer; user-select: none; }
+.chip .sw { width: 38px; height: 22px; border-radius: 99px; background: var(--muted); position: relative; transition: background .25s; }
+.chip .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); transition: transform .25s; }
+.chip.on .sw { background: var(--c-gold); }
+.chip.on .sw::after { transform: translateX(16px); }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.detail { min-height: 54px; margin-top: 12px; font-size: 18px; color: var(--ink); border-left: 3px solid var(--gold-ink); padding: 6px 14px; background: rgba(240,207,122,.06); border-radius: 0 8px 8px 0; transition: opacity .3s; }
+.detail .hint { color: var(--ink-2); }
+.pill { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 4px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.18); margin-right: 10px; }
+.pill.bad::before { content: "▲"; color: var(--c-red); }
+.pill.ok::before { content: "★"; color: var(--gold-ink); }
+.callouts { display: flex; gap: 40px; margin-top: 26px; font-size: 20px; }
+/* title slide */
+.title-slide { justify-content: center; }
+.title-slide h1 { font-size: 62px; max-width: 680px; }
+.title-slide .big { margin-top: 26px; color: var(--ink); }
+.title-slide .big .u { color: var(--gold-ink); }
+.hint { font-size: 14px; color: var(--ink-2); margin-top: 26px; }
+.hint kbd { font: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 5px; padding: 1px 7px; margin: 0 2px; }
+.baubles { position: absolute; right: 40px; top: 40px; width: 390px; height: 560px; }
+.bauble { position: absolute; top: 0; transform-origin: 50% 0; animation: sway 4s ease-in-out infinite; }
+.bauble .string { width: 2px; background: linear-gradient(var(--gold-ink), rgba(240,207,122,.3)); margin: 0 auto; }
+.bauble .cap2 { width: 26px; height: 14px; margin: 0 auto -2px; border-radius: 4px 4px 2px 2px; background: linear-gradient(90deg, #8a6a1c, #f0cf7a, #8a6a1c); }
+.bauble .ball { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; text-align: center; box-shadow: inset -18px -22px 40px rgba(0,0,0,.35), inset 12px 14px 30px rgba(255,255,255,.18), 0 18px 40px rgba(0,0,0,.4); }
+.bauble .ball b { display: block; font-size: 28px; line-height: 1.1; color: #fff; }
+.bauble .ball span { font-size: 14px; color: rgba(255,255,255,.85); }
+@keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+/* gifts */
+.gifts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; width: 100%; align-items: end; }
+.gift { position: relative; height: 330px; cursor: pointer; outline: none; }
+.gift .box { position: absolute; left: 20px; right: 20px; bottom: 0; height: 200px; border-radius: 10px; background: var(--g); box-shadow: inset 0 -20px 40px rgba(0,0,0,.25), 0 20px 40px rgba(0,0,0,.35); transition: transform .5s, opacity .5s; }
+.gift .box::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, #b88a1c, #f0cf7a, #b88a1c); }
+.gift .lid { position: absolute; left: 8px; right: 8px; bottom: 192px; height: 46px; border-radius: 8px; background: var(--g); filter: brightness(1.12); box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .7s cubic-bezier(.3,1.5,.5,1), opacity .7s; }
+.gift .lid::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, #b88a1c, #f0cf7a, #b88a1c); }
+.gift .lid::after { content: "❦"; position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font-size: 44px; color: var(--gold-ink); }
+.gift .tag { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%) rotate(-4deg); white-space: nowrap; font-size: 17px; font-weight: 700; color: #10261c; background: #f6f1e7; padding: 5px 14px 5px 22px; border-radius: 4px 12px 12px 4px; box-shadow: 0 4px 10px rgba(0,0,0,.35); transition: opacity .4s; }
+.gift .tag::before { content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #10261c; }
+.gift .reveal { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; opacity: 0; transform: translateY(20px) scale(.9); transition: opacity .6s .25s, transform .6s .25s cubic-bezier(.2,1.4,.4,1); }
+.gift .reveal .v { font-size: 64px; font-weight: 750; line-height: 1; }
+.gift .reveal .l { font-size: 18px; color: var(--ink-2); margin-top: 12px; line-height: 1.35; }
+.gift.open .lid { transform: translate(40px, -160px) rotate(24deg); opacity: 0; }
+.gift.open .box { transform: translateY(30px) scale(.9); opacity: 0; }
+.gift.open .tag { opacity: 0; }
+.gift.open .reveal { opacity: 1; transform: none; }
+.gift:focus-visible .box { box-shadow: 0 0 0 3px var(--gold-ink); }
+/* actions */
+.actions { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 44px; width: 100%; counter-reset: a; }
+.actions li { counter-increment: a; display: flex; gap: 18px; align-items: flex-start; font-size: 21px; line-height: 1.35; cursor: pointer; opacity: 0; transform: translateY(14px); transition: opacity .5s, transform .5s; padding: 10px 12px; border-radius: 12px; }
+.actions li:hover { background: rgba(255,255,255,.04); }
+.slide.active .actions li { opacity: 1; transform: none; }
+.actions li::before { content: counter(a); flex: none; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8d, var(--c-red) 55%, #8e1d21); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 19px; box-shadow: 0 6px 14px rgba(0,0,0,.35); transition: background .3s; }
+.actions li.done::before { content: "✓"; background: radial-gradient(circle at 35% 30%, #ffe7a6, var(--c-gold) 55%, #6e4c05); }
+.actions li.done b { text-decoration: line-through; text-decoration-color: var(--gold-ink); }
+.actions b { display: block; font-size: 22px; }
+.actions span { color: var(--ink-2); font-size: 17px; }
+/* nav */
+#nav { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; }
+#nav svg { width: 340px; }
+#nav .nb { cursor: pointer; }
+#tip { position: fixed; pointer-events: none; background: #f6f1e7; color: #10261c; border-radius: 8px; padding: 7px 11px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.4); opacity: 0; z-index: 10; transition: opacity .12s; }
+#tip b { display: block; }
+@media (prefers-reduced-motion: reduce) { .slide, .actions li, .gift *, .bulb, .bauble { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide title-slide" data-anim="title">
+  <div class="kicker">Weekly management briefing · Christmas edition</div>
+  <h1>Online Retail: what the 2011 data <em>really</em> says</h1>
+  <div class="big" id="hero">£<span class="u">0.00</span>m</div>
+  <div class="cap">clean net product revenue, Dec 2010 – Dec 2011</div>
+  <div class="hint"><kbd>→</kbd> next &nbsp; <kbd>←</kbd> back &nbsp; <kbd>F</kbd> full screen &nbsp; <kbd>S</kbd> snow on/off · hover the charts for details</div>
+  <div class="baubles">
+    <div class="bauble" style="left:0;animation-delay:-1s"><div class="string" style="height:140px"></div><div class="cap2"></div><div class="ball" style="background:radial-gradient(circle at 35% 30%,#ff8a8d,#c8282e 55%,#6e1216)"><div><b>541,909</b><span>rows analysed</span></div></div></div>
+    <div class="bauble" style="left:120px;animation-delay:-2.3s"><div class="string" style="height:300px"></div><div class="cap2"></div><div class="ball" style="background:radial-gradient(circle at 35% 30%,#ffe7a6,#c78c0a 55%,#5c3f04)"><div><b>4,333</b><span>customers</span></div></div></div>
+    <div class="bauble" style="left:235px;animation-delay:-.4s"><div class="string" style="height:60px"></div><div class="cap2"></div><div class="ball" style="background:radial-gradient(circle at 35% 30%,#7fe0a8,#1f7a4a 55%,#0b3a22)"><div><b>38</b><span>countries</span></div></div></div>
+  </div>
+  <div class="foot"><span>Source: UCI Online Retail dataset (Kaggle) · analysed with Claude</span><span>1 / 8</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-anim="gap">
+  <div class="kicker">Revenue</div>
+  <h1><em>£684k</em> of reported "sales" isn't product revenue</h1>
+  <div class="body">
+    <div class="col" style="flex:0 0 360px">
+      <div class="big mid" id="g-rep">£10.64m</div><div class="cap">reported gross sales</div>
+      <div style="font-size:42px;color:var(--gold-ink);margin:8px 0 4px">↓</div>
+      <div class="big mid" id="g-real" style="color:var(--gold-ink)">£9.96m</div><div class="cap">real product sales</div>
+    </div>
+    <div class="col">
+      <div class="cap" style="margin:0 0 12px;color:var(--ink)">What's inside the gap</div>
+      <div id="c-gap"></div>
+      <div class="detail" id="gap-detail"><span class="hint">Hover or click a bar to see what's in it.</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Real product cancellations: 2.3%, not the 8.4% the raw data suggests</span><span>2 / 8</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-anim="month">
+  <div class="kicker">Seasonality</div>
+  <h1>Christmas drives the year: November sells <em>2.3×</em> a normal month</h1>
+  <div class="row-between" style="margin-bottom:8px">
+    <div class="legend" style="margin:0"><span style="--c:var(--c-gold)">Peak season (Sep–Nov)</span><span style="--c:var(--muted)">Rest of year</span><span class="ref">Jan–Aug average £629k</span></div>
+    <div class="chip" id="month-toggle" role="switch" aria-checked="false" tabindex="0"><span class="sw"></span>Show reported gross instead</div>
+  </div>
+  <div id="c-month"></div>
+  <div class="foot"><span id="month-foot">Clean net revenue by month · *Dec 2011 covers 1–9 Dec only</span><span>3 / 8</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-anim="cust">
+  <div class="kicker">Customers</div>
+  <h1><em>9%</em> of customers bring in <em>53%</em> of revenue</h1>
+  <p class="lead">Customers grouped by how many times they ordered in the year. Hover a group to compare.</p>
+  <div class="legend"><span style="--c:var(--c-violet)">1 order</span><span style="--c:var(--c-red)">2–4 orders</span><span style="--c:var(--c-blue)">5–9 orders</span><span style="--c:var(--c-gold)">10+ orders</span></div>
+  <div id="c-cust" style="margin-top:12px"></div>
+  <div class="callouts">
+    <div><span class="pill bad">Risk</span>Top 43 customers = <b>30%</b> of revenue</div>
+    <div><span class="pill ok">Opportunity</span><b>178</b> lapsed regulars, worth <b>£237k</b> a year</div>
+  </div>
+  <div class="foot"><span>Customers with an ID only (84.6% of revenue)</span><span>4 / 8</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-anim="prod">
+  <div class="kicker">Products</div>
+  <h1>A few products carry the business, and customers <em>buy in sets</em></h1>
+  <div class="body">
+    <div class="col" style="flex:0 0 380px">
+      <div class="big" id="p-250">250</div>
+      <div class="cap">products (6% of the range) make <b style="color:var(--ink)">half of all revenue</b></div>
+      <div class="cap" style="margin-top:24px">897 products sell under £100 a year</div>
+    </div>
+    <div class="col">
+      <div class="cap" style="margin:0 0 8px;color:var(--ink)">Bought together, times more often than chance</div>
+      <div id="c-pairs"></div>
+      <div class="detail" style="margin-top:14px">🎁 Bundle the sets, and prompt <b>"complete the collection"</b> at checkout.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Lift = how much more often the pair shares an order than chance · all pairs seen in 260+ orders</span><span>5 / 8</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-anim="mkt">
+  <div class="kicker">International</div>
+  <h1>Three export markets hang on <em>a single customer</em> each</h1>
+  <p class="lead">Share of each market's revenue from its largest customer</p>
+  <div class="legend"><span style="--c:var(--c-red)">One-account market (largest customer over 80%)</span><span style="--c:var(--c-blue)">Spread across customers</span></div>
+  <div id="c-mkt" style="margin-top:14px"></div>
+  <div class="foot"><span>UK = 85% of revenue · France and Germany are the only sizeable markets with a broad base</span><span>6 / 8</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-anim="gifts">
+  <div class="kicker">Control gaps</div>
+  <h1>Three things nobody is watching</h1>
+  <p class="lead">Click each present (or press →) to unwrap it</p>
+  <div class="body">
+    <div class="gifts">
+      <div class="gift" tabindex="0" style="--g:#b3262c"><div class="box"></div><div class="lid"></div><div class="tag">Stock losses</div>
+        <div class="reveal"><div class="v" data-to="350" data-fmt="k">≈ £350k</div><div class="l">written off as "damaged" or "thrown away" (207k units). More than all cancellations.</div></div></div>
+      <div class="gift" tabindex="0" style="--g:#1f6b44"><div class="box"></div><div class="lid"></div><div class="tag">Order errors</div>
+        <div class="reveal"><div class="v" data-to="287" data-fmt="k">£287k</div><div class="l">of orders keyed and reversed within minutes. One line was £168k.</div></div></div>
+      <div class="gift" tabindex="0" style="--g:#245a9e"><div class="box"></div><div class="lid"></div><div class="tag">Invisible customers</div>
+        <div class="reveal"><div class="v" data-to="1" data-fmt="frac">1 in 4</div><div class="l">order lines have no customer ID: £1.5m of web sales we can't see.</div></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Write-offs valued at average selling price (no cost data available)</span><span>7 / 8</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-anim="actions">
+  <div class="kicker">Decisions for this week</div>
+  <h1>Six actions for the new year</h1>
+  <p class="lead">Click an action to tick it off.</p>
+  <div class="body">
+    <ol class="actions">
+      <li style="transition-delay:.15s"><div><b>Report clean revenue</b><span>Keep postage, fees and write-offs out of sales</span></div></li>
+      <li style="transition-delay:.3s"><div><b>Check large orders</b><span>Second approval for lines over £750 or invoices over £5k</span></div></li>
+      <li style="transition-delay:.45s"><div><b>Protect key accounts</b><span>Account plans for the top 43; win back the 178 lapsed</span></div></li>
+      <li style="transition-delay:.6s"><div><b>Plan the peak from August</b><span>Stock and staff for 2.3× volume in November</span></div></li>
+      <li style="transition-delay:.75s"><div><b>Capture web customers</b><span>Customer ID on every online order</span></div></li>
+      <li style="transition-delay:.9s"><div><b>Investigate stock losses</b><span>≈ £350k written off with no value recorded</span></div></li>
+    </ol>
+  </div>
+  <div class="foot"><span>Full analysis and method: analysis-report.html · Merry Christmas and a prosperous 2012 ✦</span><span>8 / 8</span></div>
+</section>
+
+</div>
+<div id="nav"></div>
+<div id="tip"></div>
+
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const txt = (p, x, y, s, a = {}) => { const t = el("text", Object.assign({ x, y, "font-size": 16, fill: "var(--ink-2)" }, a), p); t.textContent = s; return t; };
+const gbp = v => v >= 1e6 ? "£" + (v / 1e6).toFixed(2) + "m" : "£" + Math.round(v / 1e3) + "k";
+const ease = t => 1 - Math.pow(1 - t, 3);
+const clamp = t => Math.max(0, Math.min(1, t));
+const running = new Map();
+function tween(key, ms, fn) { if (running.has(key)) cancelAnimationFrame(running.get(key)); if (reduce) { fn(1); return; } const t0 = performance.now(); const step = now => { const t = clamp((now - t0) / ms); fn(t); if (t < 1) running.set(key, requestAnimationFrame(step)); else running.delete(key); }; running.set(key, requestAnimationFrame(step)); }
+const colTop = (x, y, w, h) => { if (h <= 0) return ""; const r = Math.min(4, h, w / 2); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+const barEnd = (x, y, w, h) => { if (w <= 0) return ""; const r = Math.min(4, w, h / 2); return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`; };
+const tip = document.getElementById("tip");
+function hover(node, html, onIn, onOut) {
+  node.addEventListener("mousemove", e => { tip.innerHTML = typeof html === "function" ? html() : html; tip.style.opacity = 1; const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 16, innerWidth - w - 8) + "px"; tip.style.top = (e.clientY - 52) + "px"; onIn && onIn(); });
+  node.addEventListener("mouseleave", () => { tip.style.opacity = 0; onOut && onOut(); });
+}
+
+// ---------- string lights on every slide ----------
+document.querySelectorAll(".slide").forEach((s, si) => {
+  const svg = el("svg", { class: "lights", viewBox: "0 0 1280 60", preserveAspectRatio: "none" });
+  let d = "M0,8"; for (let x = 0; x < 1280; x += 160) d += ` Q${x + 80},40 ${x + 160},8`;
+  el("path", { d, fill: "none", stroke: "#2c4a3a", "stroke-width": 2 }, svg);
+  const cols = ["#ff5a5f", "#ffd36b", "#5be08f", "#6fb6ff"];
+  for (let i = 0; i < 32; i++) { const x = 20 + i * 40, seg = (x % 160) / 160, y = 8 + 32 * 4 * seg * (1 - seg) * 1.0; const c = cols[(i + si) % 4];
+    el("circle", { cx: x, cy: y + 9, r: 9, fill: c, opacity: .18 }, svg);
+    el("ellipse", { class: "bulb", cx: x, cy: y + 9, rx: 4.5, ry: 6.5, fill: c, style: `animation-delay:${-((i * 37) % 24) / 10}s` }, svg); }
+  s.prepend(svg);
+});
+
+// ---------- snow ----------
+const cv = document.getElementById("snow"), cx = cv.getContext("2d"); let flakes = [], snowOn = !reduce;
+function sizeSnow() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; flakes = Array.from({ length: Math.round(innerWidth / 9) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: (Math.random() * 2 + .8) * devicePixelRatio, s: Math.random() * .6 + .3, w: Math.random() * 6.28 })); }
+function snow() { cx.clearRect(0, 0, cv.width, cv.height); if (snowOn) { cx.fillStyle = "rgba(255,255,255,.75)"; for (const f of flakes) { f.y += f.s * devicePixelRatio; f.w += .01; f.x += Math.sin(f.w) * .4; if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill(); } } requestAnimationFrame(snow); }
+sizeSnow(); snow();
+
+// ---------- nav (a string of bulbs) ----------
+const slides = [...document.querySelectorAll(".slide")];
+const navSvg = el("svg", { viewBox: "0 0 340 40" }, document.getElementById("nav"));
+el("path", { d: "M10,10 Q90,30 170,14 T330,10", fill: "none", stroke: "#3f5f4c", "stroke-width": 1.5 }, navSvg);
+const navB = slides.map((_, i) => { const x = 20 + i * 42.8, y = 10 + 8 * Math.sin(i / 7 * Math.PI) + 6; const g = el("g", { class: "nb", tabindex: 0, role: "button", "aria-label": "Go to slide " + (i + 1) }, navSvg); el("circle", { cx: x, cy: y, r: 13, fill: "transparent" }, g); const b = el("ellipse", { cx: x, cy: y, rx: 6, ry: 8, fill: "#3f5f4c" }, g); g.onclick = () => go(i); return b; });
+
+// ---------- slide 2: gap ----------
+const gapRows = [["Postage, fees & adjustments", 372082, "Dotcom postage £206k, postage £78k, manual adjustments £78k, carriage and a bad-debt entry, all booked as if they were sales."], ["Order errors reversed", 287334, "Paper Craft Little Birdie £168k (reversed after 12 min), storage jar £77k (16 min), picnic basket £39k (3 min), plus two smaller."], ["Duplicate rows", 21741, "5,268 rows recorded twice, identical in every field."]];
+const gap = (() => {
+  const W = 740, lw = 270, rh = 62, svg = el("svg", { viewBox: `0 0 ${W} ${gapRows.length * rh}` }, document.getElementById("c-gap"));
+  const max = 372082, x = v => v / max * (W - lw - 80), det = document.getElementById("gap-detail");
+  const bars = gapRows.map((r, i) => {
+    const y = i * rh + 16, g = el("g", { style: "cursor:pointer" }, svg);
+    el("rect", { x: 0, y: i * rh, width: W, height: rh, fill: "transparent" }, g);
+    txt(g, lw - 14, y + 20, r[0], { "text-anchor": "end", fill: "var(--ink)", "font-size": 18 });
+    const p = el("path", { fill: "var(--c-gold)" }, g), v = txt(g, lw, y + 21, "", { "font-size": 19, "font-weight": 700, fill: "var(--ink)" });
+    const show = () => { det.innerHTML = `<b>${r[0]} · ${gbp(r[1])}</b><br>${r[2]}`; bars.forEach((b, j) => b.p.setAttribute("opacity", j === i ? 1 : .45)); };
+    hover(g, `<b>${r[0]}</b>${gbp(r[1])}`, show, () => bars.forEach(b => b.p.setAttribute("opacity", 1)));
+    g.onclick = show;
+    return { p, v, set: t => { const w = x(r[1]) * ease(clamp(t * 1.4 - i * .2)); p.setAttribute("d", barEnd(lw, y, w, 28)); v.setAttribute("x", lw + w + 10); v.textContent = gbp(r[1] * ease(clamp(t * 1.4 - i * .2))); } };
+  });
+  el("line", { x1: lw, x2: lw, y1: 0, y2: gapRows.length * rh, stroke: "var(--axis)" }, svg);
+  return t => bars.forEach(b => b.set(t));
+})();
+
+// ---------- slide 3: months ----------
+const M = { L: ["Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec*"],
+  clean: [758167,578914,499531,679338,482154,731088,685000,676845,701382,1011365,1061718,1427125,440408],
+  rep: [823746,691365,523632,717639,537809,770536,761740,719221,737014,1058590,1154979,1509496,638793] };
+const month = (() => {
+  const W = 1128, H = 380, m = { l: 62, b: 34, t: 40 }, svg = el("svg", { viewBox: `0 0 ${W} ${H}` }, document.getElementById("c-month"));
+  const top = 1600000, ph = H - m.b - m.t, y = v => m.t + ph - v / top * ph, band = (W - m.l) / 13, bw = 40;
+  [0, 400000, 800000, 1200000, 1600000].forEach(t => { el("line", { x1: m.l, x2: W, y1: y(t), y2: y(t), stroke: t ? "var(--grid)" : "var(--axis)" }, svg); txt(svg, m.l - 10, y(t) + 5, t ? "£" + (t / 1e6).toFixed(1) + "m" : "0", { "text-anchor": "end", "font-size": 14 }); });
+  const avg = el("line", { x1: m.l, x2: W, stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg);
+  let cur = M.clean.slice(), from = M.clean.map(() => 0), showRep = false;
+  const bars = M.L.map((l, i) => {
+    const x = m.l + i * band + (band - bw) / 2, peak = i >= 9 && i <= 11;
+    const g = el("g", {}, svg); el("rect", { x: m.l + i * band, y: m.t - 30, width: band, height: ph + 30, fill: "transparent" }, g);
+    const p = el("path", { fill: peak ? "var(--c-gold)" : "var(--muted)" }, g);
+    txt(svg, x + bw / 2, H - 10, l, { "text-anchor": "middle", "font-size": 15 });
+    hover(g, () => `<b>${l}${i === 0 ? " 2010" : " 2011"}${i === 12 ? " (1–9 Dec)" : ""}</b>Clean net ${gbp(M.clean[i])}<br>Reported gross ${gbp(M.rep[i])}`, () => p.setAttribute("opacity", .8), () => p.setAttribute("opacity", 1));
+    return { x, p };
+  });
+  const star = txt(svg, 0, 0, "★", { "text-anchor": "middle", "font-size": 30, fill: "var(--gold-ink)" });
+  const lab = txt(svg, 0, 0, "", { "text-anchor": "middle", "font-size": 17, "font-weight": 700, fill: "var(--ink)" });
+  function draw(vals, t) {
+    bars.forEach((b, i) => { const k = ease(clamp(t * 1.6 - i * .05)); const v = from[i] + (vals[i] - from[i]) * k; b.p.setAttribute("d", colTop(b.x, y(v), bw, y(0) - y(v))); if (i === 11) { star.setAttribute("x", b.x + bw / 2); star.setAttribute("y", y(v) - 34); lab.setAttribute("x", b.x + bw / 2); lab.setAttribute("y", y(v) - 10); lab.textContent = gbp(v); star.setAttribute("opacity", k > .95 ? 1 : 0); } });
+    const a = showRep ? 682370 : 629281; avg.setAttribute("y1", y(a)); avg.setAttribute("y2", y(a));
+  }
+  const toggle = document.getElementById("month-toggle");
+  const flip = () => { showRep = !showRep; toggle.classList.toggle("on", showRep); toggle.setAttribute("aria-checked", showRep);
+    document.querySelector('[data-anim="month"] .ref').textContent = showRep ? "Jan–Aug average £682k (reported)" : "Jan–Aug average £629k";
+    document.getElementById("month-foot").textContent = showRep ? "Reported gross sales by month, before cleaning · note the inflated Jan and Dec* (reversed errors)" : "Clean net revenue by month · *Dec 2011 covers 1–9 Dec only";
+    from = cur.slice(); cur = showRep ? M.rep.slice() : M.clean.slice(); tween("month", 900, t => draw(cur, t)); };
+  toggle.onclick = flip; toggle.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
+  return t => { if (t === 0) { from = M.clean.map(() => 0); cur = showRep ? M.rep.slice() : M.clean.slice(); } draw(cur, t); if (t === 1) from = cur.slice(); };
+})();
+
+// ---------- slide 4: customers ----------
+const cust = (() => {
+  const C = ["var(--c-violet)", "var(--c-red)", "var(--c-blue)", "var(--c-gold)"], N = ["1 order", "2–4 orders", "5–9 orders", "10+ orders"];
+  const rows = [["Customers", [34.7, 39.9, 16.5, 8.9]], ["Revenue", [6.5, 20.1, 20.6, 52.8]]];
+  const W = 1128, lw = 140, bh = 64, gp = 30, svg = el("svg", { viewBox: `0 0 ${W} ${rows.length * (bh + gp)}` }, document.getElementById("c-cust"));
+  const segs = [];
+  rows.forEach((r, i) => {
+    const y = i * (bh + gp); txt(svg, 0, y + bh / 2 + 7, r[0], { fill: "var(--ink)", "font-size": 21, "font-weight": 600 });
+    r[1].forEach((v, j) => {
+      const rect = el("rect", { y, height: bh, rx: 4, fill: C[j], style: "cursor:pointer;transition:opacity .2s" }, svg);
+      const t = txt(svg, 0, y + bh / 2 + 8, v + "%", { fill: j === 3 ? "#0b0b0b" : "#fff", "font-size": 21, "font-weight": 700, "pointer-events": "none" });
+      segs.push({ rect, t, i, j, v });
+      hover(rect, `<b>${N[j]}</b>${rows[0][1][j]}% of customers<br>${rows[1][1][j]}% of revenue`, () => segs.forEach(s => s.rect.style.opacity = s.j === j ? 1 : .3), () => segs.forEach(s => s.rect.style.opacity = 1));
+    });
+  });
+  return t => { [0, 1].forEach(i => { let x = lw; const w = W - lw; segs.filter(s => s.i === i).forEach(s => { const k = ease(clamp(t * 1.5 - s.j * .12 - i * .1)); const sw = Math.max(0, s.v / 100 * w * k - 2); s.rect.setAttribute("x", x); s.rect.setAttribute("width", sw); s.t.setAttribute("x", x + 12); s.t.setAttribute("opacity", sw > 58 && k > .9 ? 1 : 0); x += sw + 2; }); }); };
+})();
+
+// ---------- horizontal bars helper (slides 5, 6) ----------
+function hbars(id, rows, { W, lw, max, rh, fmt, ref }) {
+  const svg = el("svg", { viewBox: `0 0 ${W} ${rows.length * rh}` }, document.getElementById(id)), x = v => v / max * (W - lw - 80);
+  const items = rows.map((r, i) => { const y = i * rh + (rh - 26) / 2, g = el("g", {}, svg); el("rect", { x: 0, y: i * rh, width: W, height: rh, fill: "transparent" }, g);
+    txt(g, lw - 14, y + 19, r[0], { "text-anchor": "end", fill: "var(--ink)", "font-size": 18 });
+    const p = el("path", { fill: r[2] }, g), v = txt(g, lw, y + 20, "", { "font-size": 19, "font-weight": 700, fill: "var(--ink)" });
+    hover(g, r[3], () => p.setAttribute("opacity", .8), () => p.setAttribute("opacity", 1));
+    return t => { const k = ease(clamp(t * 1.5 - i * .1)), w = x(r[1]) * k; p.setAttribute("d", barEnd(lw, y, w, 26)); v.setAttribute("x", lw + w + 10); v.textContent = fmt(r[1] * k); }; });
+  el("line", { x1: lw, x2: lw, y1: 0, y2: rows.length * rh, stroke: "var(--axis)" }, svg);
+  if (ref) { const rx = lw + x(ref.v); el("line", { x1: rx, x2: rx, y1: -8, y2: rows.length * rh, stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }, svg); txt(svg, rx + 6, -12, ref.label, { "font-size": 14 }); }
+  return t => items.forEach(f => f(t));
+}
+const pairs = hbars("c-pairs", [["Regency tea plates (Roses + Green)", 34.5, "var(--c-gold)", "<b>Regency tea plates</b>319 orders · 34.5× chance"], ["Birthday bunting (Blue + Pink)", 31.5, "var(--c-gold)", "<b>Happy Birthday bunting</b>262 orders · 31.5× chance"], ["Poppy's Playhouse (Bedroom + Kitchen)", 31.0, "var(--c-gold)", "<b>Poppy's Playhouse</b>313 orders · 31.0× chance"], ["Red spotty cups + plates", 28.5, "var(--c-gold)", "<b>Red spotty party set</b>350 orders · 28.5× chance"], ["Regency teacups (Green + Pink)", 15.0, "var(--c-gold)", "<b>Regency teacups</b>632 orders · 15.0× chance"]], { W: 780, lw: 360, max: 34.5, rh: 54, fmt: v => Math.round(v) + "×" });
+const mkt = hbars("c-mkt", [["Netherlands · 9 customers", 98.3, "var(--c-red)", "<b>Netherlands · £283k</b>Largest customer 98%"], ["Australia · 9 customers", 90.3, "var(--c-red)", "<b>Australia · £137k</b>Largest customer 90%"], ["Sweden · 8 customers", 85.8, "var(--c-red)", "<b>Sweden · £35k</b>Largest customer 86%"], ["EIRE · 3 customers", 49.6, "var(--c-blue)", "<b>EIRE · £259k</b>Largest customer 50%; growing +104%"], ["France · 87 customers", 10.2, "var(--c-blue)", "<b>France · £182k</b>Largest customer 10%; growing +68%"], ["Germany · 95 customers", 8.1, "var(--c-blue)", "<b>Germany · £201k</b>Largest customer 8%; growing +35%"]], { W: 1128, lw: 300, max: 100, rh: 60, fmt: v => Math.round(v) + "%", ref: { v: 50, label: "50%" } });
+
+// ---------- gifts ----------
+const gifts = [...document.querySelectorAll(".gift")];
+function openGift(g) { if (g.classList.contains("open")) return; g.classList.add("open"); const v = g.querySelector(".v"), to = +v.dataset.to, f = v.dataset.fmt; if (f === "k") tween("g" + to, 1100, t => v.textContent = (to === 350 ? "≈ " : "") + "£" + Math.round(to * ease(t)) + "k"); }
+gifts.forEach(g => { g.onclick = () => openGift(g); g.onkeydown = e => { if (e.key === "Enter") { e.stopPropagation(); openGift(g); } }; });
+document.querySelectorAll(".actions li").forEach(li => li.onclick = () => li.classList.toggle("done"));
+
+// ---------- per-slide entrance animations ----------
+const anims = {
+  title: () => { const u = document.querySelector("#hero .u"); tween("hero", 1600, t => u.textContent = (9.73 * ease(t)).toFixed(2)); },
+  gap: () => { gap(0); tween("gap", 1300, gap); const r = document.getElementById("g-rep"), q = document.getElementById("g-real"); tween("gapn", 1400, t => { r.textContent = "£" + (10.64 * ease(t)).toFixed(2) + "m"; q.textContent = "£" + (10.64 - (10.64 - 9.96) * ease(clamp(t * 1.3 - .3))).toFixed(2) + "m"; }); },
+  month: () => { month(0); tween("month", 1500, month); },
+  cust: () => { cust(0); tween("cust", 1500, cust); },
+  prod: () => { pairs(0); tween("pairs", 1300, pairs); const n = document.getElementById("p-250"); tween("p250", 1200, t => n.textContent = Math.round(250 * ease(t))); },
+  mkt: () => { mkt(0); tween("mkt", 1400, mkt); },
+  gifts: () => gifts.forEach(g => { g.classList.remove("open"); const v = g.querySelector(".v"); v.textContent = v.dataset.fmt === "frac" ? "1 in 4" : ""; }),
+  actions: () => {}
+};
+
+// ---------- navigation ----------
+let cur = -1;
+function go(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i)); if (i === cur) return; cur = i;
+  slides.forEach((s, j) => s.classList.toggle("active", j === i));
+  navB.forEach((b, j) => { b.setAttribute("fill", j === i ? "#ffd36b" : j < i ? "#8a6a1c" : "#3f5f4c"); b.setAttribute("filter", j === i ? "drop-shadow(0 0 6px #ffd36b)" : ""); });
+  history.replaceState(null, "", "#" + (i + 1));
+  const a = anims[slides[i].dataset.anim]; a && a();
+}
+function next() { if (slides[cur].dataset.anim === "gifts") { const g = gifts.find(g => !g.classList.contains("open")); if (g) return openGift(g); } go(cur + 1); }
+function fit() { const s = Math.min(innerWidth / 1300, (innerHeight - 40) / 740); document.getElementById("stage").style.transform = `translate(-50%,-52%) scale(${s})`; }
+addEventListener("resize", () => { fit(); sizeSnow(); }); fit();
+addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) go(cur - 1);
+  else if (e.key === "Home") go(0); else if (e.key === "End") go(slides.length - 1);
+  else if (e.key.toLowerCase() === "s") snowOn = !snowOn;
+  else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+});
+let tx = null; addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
+addEventListener("touchend", e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) dx < 0 ? next() : go(cur - 1); tx = null; });
+go((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>
